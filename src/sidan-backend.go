@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	_ "time/tzdata" // embed tz database for loc=Europe/Stockholm in the DSN
 
 	_ "github.com/go-sql-driver/mysql"
 

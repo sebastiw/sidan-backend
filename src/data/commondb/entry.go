@@ -38,11 +38,7 @@ func (d *CommonDatabase) CreateEntry(entry *models.Entry) (*models.Entry, error)
 	}
 	// Set DateTime field (required for database)
 	if entry.DateTime.IsZero() {
-		// The DB connection uses loc=UTC and legacy rows store local wall-clock time,
-		// so keep the wall-clock fields (matching Date/Time) and label them UTC.
-		// Otherwise the driver converts to real UTC and shifts it by the local offset.
-		y, mo, day := now.Date()
-		entry.DateTime = time.Date(y, mo, day, now.Hour(), now.Minute(), now.Second(), 0, time.UTC)
+		entry.DateTime = now
 	}
 
 	result := d.DB.Create(&entry)

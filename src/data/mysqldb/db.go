@@ -18,11 +18,11 @@ type MySQLDatabase struct {
 }
 
 func dsnWithoutSchema(user string, pw string, host string, port int) string {
-	return fmt.Sprintf("%s:%s@tcp(%s:%d)/?charset=utf8mb4&parseTime=True&loc=UTC",
+	return fmt.Sprintf("%s:%s@tcp(%s:%d)/?charset=utf8mb4&parseTime=True&loc=Europe%%2FStockholm",
 		user, pw, host, port)
 }
 func dsnWithSchema(user string, pw string, host string, port int, schema string) string {
-	return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=UTC&multiStatements=true",
+	return fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Europe%%2FStockholm&multiStatements=true",
 		user, pw, host, port, schema)
 }
 
