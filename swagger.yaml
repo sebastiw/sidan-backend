@@ -503,6 +503,105 @@ paths:
           description: Unauthorized - requires write:member scope
         404:
           description: Not found
+  /db/statistics/arr:
+    get:
+      summary: Top members by arr attended (fularr excluded)
+      tags:
+        - statistics
+      parameters:
+        - name: from
+          in: query
+          description: Start date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: End date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of rows (1-100)
+          schema:
+            type: integer
+            default: 5
+      responses:
+        200:
+          description: Top list sorted by count descending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TopStatistic'
+        400:
+          description: Invalid from, to or limit
+  /db/statistics/likes:
+    get:
+      summary: Top members by likes given
+      tags:
+        - statistics
+      parameters:
+        - name: from
+          in: query
+          description: Start date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: End date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of rows (1-100)
+          schema:
+            type: integer
+            default: 5
+      responses:
+        200:
+          description: Top list sorted by count descending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TopStatistic'
+        400:
+          description: Invalid from, to or limit
+  /db/statistics/enheter:
+    get:
+      summary: Top members by enheter
+      tags:
+        - statistics
+      parameters:
+        - name: from
+          in: query
+          description: Start date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: End date, inclusive (YYYY-MM-DD). Unbounded if omitted.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Number of rows (1-100)
+          schema:
+            type: integer
+            default: 5
+      responses:
+        200:
+          description: Top list sorted by count descending
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TopStatistic'
+        400:
+          description: Invalid from, to or limit
   /db/arr:
     get:
       summary: List events (arrangemang)
@@ -1289,6 +1388,15 @@ components:
           type: string
         history:
           type: string
+    TopStatistic:
+      type: object
+      properties:
+        sig:
+          type: string
+          example: "#123"
+        count:
+          type: integer
+          format: int64
     Arr:
       type: object
       properties:

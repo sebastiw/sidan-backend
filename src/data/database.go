@@ -45,6 +45,10 @@ type Database interface {
 	UpdateArr(arr *models.Arr) (*models.Arr, error)
 	DeleteArr(arr *models.Arr) (*models.Arr, error)
 
+	ReadTopArr(from, to string, limit int) ([]models.TopStatistic, error)
+	ReadTopLikes(from, to string, limit int) ([]models.TopStatistic, error)
+	ReadTopEnheter(from, to string, limit int) ([]models.TopStatistic, error)
+
 	CreateProspect(prospect *models.Prospect) (*models.Prospect, error)
 	ReadProspect(id int64) (*models.Prospect, error)
 	ReadProspects(status string) ([]models.Prospect, error)

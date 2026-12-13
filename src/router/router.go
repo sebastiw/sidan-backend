@@ -281,6 +281,12 @@ func Mux(db data.Database) http.Handler {
 		),
 	).Methods("GET", "OPTIONS")
 
+	// Statistics endpoints
+	dbStath := NewStatisticsHandler(db)
+	r.HandleFunc("/db/statistics/arr", dbStath.topArrHandler).Methods("GET", "OPTIONS")
+	r.HandleFunc("/db/statistics/likes", dbStath.topLikesHandler).Methods("GET", "OPTIONS")
+	r.HandleFunc("/db/statistics/enheter", dbStath.topEnheterHandler).Methods("GET", "OPTIONS")
+
 	// Arr endpoints
 	dbAh := NewArrHandler(db)
 	r.Handle("/db/arr",
