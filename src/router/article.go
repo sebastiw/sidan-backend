@@ -2,12 +2,14 @@ package router
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
 
 	"github.com/gorilla/mux"
+	"gorm.io/gorm"
 
 	"github.com/sebastiw/sidan-backend/src/data"
 	"github.com/sebastiw/sidan-backend/src/models"
@@ -29,8 +31,8 @@ func (ah ArticleHandler) createArticleHandler(w http.ResponseWriter, r *http.Req
 	slog.Info(ru.GetRequestId(r), "article", a.Fmt())
 	article, err := ah.db.CreateArticle(&a)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -41,14 +43,18 @@ func (ah ArticleHandler) readArticleHandler(w http.ResponseWriter, r *http.Reque
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	article, err := ah.db.ReadArticle(id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		http.Error(w, "article not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -66,8 +72,8 @@ func (ah ArticleHandler) updateArticleHandler(w http.ResponseWriter, r *http.Req
 	a.Id = int64(id)
 	article, err := ah.db.UpdateArticle(&a)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -85,8 +91,8 @@ func (ah ArticleHandler) deleteArticleHandler(w http.ResponseWriter, r *http.Req
 	a.Id = int64(id)
 	article, err := ah.db.DeleteArticle(&a)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -98,7 +104,6 @@ func (ah ArticleHandler) readAllArticleHandler(w http.ResponseWriter, r *http.Re
 	skip := MakeDefaultInt(r, "skip", "0")
 	articles, err := ah.db.ReadArticles(take, skip)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
 		return
 	}

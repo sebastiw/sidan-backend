@@ -2,12 +2,14 @@ package router
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
 
 	"github.com/gorilla/mux"
+	"gorm.io/gorm"
 
 	"github.com/sebastiw/sidan-backend/src/data"
 	"github.com/sebastiw/sidan-backend/src/models"
@@ -29,8 +31,8 @@ func (ph ProspectHandler) createProspectHandler(w http.ResponseWriter, r *http.R
 	slog.Info(ru.GetRequestId(r), "prospect", p.Fmt())
 	prospect, err := ph.db.CreateProspect(&p)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -41,14 +43,18 @@ func (ph ProspectHandler) readProspectHandler(w http.ResponseWriter, r *http.Req
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	prospect, err := ph.db.ReadProspect(id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		http.Error(w, "prospect not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -66,8 +72,8 @@ func (ph ProspectHandler) updateProspectHandler(w http.ResponseWriter, r *http.R
 	p.Id = int64(id)
 	prospect, err := ph.db.UpdateProspect(&p)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -85,8 +91,8 @@ func (ph ProspectHandler) deleteProspectHandler(w http.ResponseWriter, r *http.R
 	p.Id = int64(id)
 	prospect, err := ph.db.DeleteProspect(&p)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -97,8 +103,8 @@ func (ph ProspectHandler) readAllProspectHandler(w http.ResponseWriter, r *http.
 	status := r.URL.Query().Get("status")
 	prospects, err := ph.db.ReadProspects(status)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -109,14 +115,18 @@ func (ph ProspectHandler) readProspectUnauthedHandler(w http.ResponseWriter, r *
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	prospect, err := ph.db.ReadProspect(id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		http.Error(w, "prospect not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -132,8 +142,8 @@ func (ph ProspectHandler) readAllProspectUnauthedHandler(w http.ResponseWriter, 
 	status := r.URL.Query().Get("status")
 	prospects, err := ph.db.ReadProspects(status)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	lite := make([]models.ProspectLite, len(prospects))

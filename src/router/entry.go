@@ -2,6 +2,7 @@ package router
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/gorilla/mux"
+	"gorm.io/gorm"
 
 	"github.com/sebastiw/sidan-backend/src/auth"
 	"github.com/sebastiw/sidan-backend/src/data"
@@ -41,8 +43,8 @@ func (eh EntryHandler) createEntryHandler(w http.ResponseWriter, r *http.Request
 	slog.Debug(ru.GetRequestId(r), "entry", e)
 	entry, err := eh.db.CreateEntry(&e)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -54,8 +56,11 @@ func (eh EntryHandler) readEntryHandler(w http.ResponseWriter, r *http.Request) 
 	id, _ := strconv.ParseInt(vars["id"], 10, 64)
 
 	entry, err := eh.db.ReadEntry(id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		http.Error(w, "entry not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
 		return
 	}
@@ -85,8 +90,8 @@ func (eh EntryHandler) updateEntryHandler(w http.ResponseWriter, r *http.Request
 	e.Id = int64(id)
 	entry, err := eh.db.UpdateEntry(&e)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -104,8 +109,8 @@ func (eh EntryHandler) deleteEntryHandler(w http.ResponseWriter, r *http.Request
 	e.Id = int64(id)
 	entry, err := eh.db.DeleteEntry(&e)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -122,7 +127,7 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 	take := MakeDefaultInt(r, "take", "20")
 	skip := MakeDefaultInt(r, "skip", "0")
 	rsqlQuery := r.URL.Query().Get("q")
-	
+
 	// Security check: filtering requires 'filtering' scope
 	if rsqlQuery != "" {
 		scopes := auth.GetScopes(r)
@@ -135,24 +140,21 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 				}
 			}
 		}
-		
+
 		if !hasFilteringScope {
-			w.WriteHeader(http.StatusForbidden)
 			http.Error(w, "filtering requires 'filtering' scope", http.StatusForbidden)
 			return
 		}
 	}
-	
+
 	// Pass raw RSQL query to database layer
 	entries, err := eh.db.ReadEntries(take, skip, rsqlQuery)
 	if err != nil {
 		// Check if it's an RSQL parsing error (400) vs database error (500)
 		if strings.Contains(err.Error(), "RSQL") || strings.Contains(err.Error(), "not allowed") {
-			w.WriteHeader(http.StatusBadRequest)
 			http.Error(w, fmt.Sprintf("invalid RSQL query: %v", err), http.StatusBadRequest)
 			return
 		}
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
 		return
 	}
@@ -177,7 +179,6 @@ func (eh EntryHandler) likeEntryHandler(w http.ResponseWriter, r *http.Request) 
 
 	member := auth.GetMember(r)
 	if member == nil {
-		w.WriteHeader(http.StatusUnauthorized)
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
@@ -186,7 +187,6 @@ func (eh EntryHandler) likeEntryHandler(w http.ResponseWriter, r *http.Request) 
 	host := r.RemoteAddr
 	err := eh.db.LikeEntry(id, sig, host)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, fmt.Sprintf(`{"error":"%v"}`, err.Error()), http.StatusInternalServerError)
 		return
 	}
