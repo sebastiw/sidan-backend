@@ -622,6 +622,11 @@ paths:
             type: integer
             format: int64
             default: 20
+        - name: q
+          in: query
+          description: RSQL filter expression on id, namn, start_date, plats, organisator (e.g. `start_date=ge=2026-01-01`). Requires the `filtering` scope.
+          schema:
+            type: string
       responses:
         200:
           description: List of events

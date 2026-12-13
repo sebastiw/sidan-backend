@@ -41,7 +41,7 @@ type Database interface {
 
 	CreateArr(arr *models.Arr) (*models.Arr, error)
 	ReadArr(id int64) (*models.Arr, error)
-	ReadArrs(take int, skip int) ([]models.Arr, error)
+	ReadArrs(take int, skip int, rsqlFilter string) ([]models.Arr, error)
 	UpdateArr(arr *models.Arr) (*models.Arr, error)
 	DeleteArr(arr *models.Arr) (*models.Arr, error)
 

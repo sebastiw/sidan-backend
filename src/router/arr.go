@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
 
+	"github.com/sebastiw/sidan-backend/src/auth"
 	"github.com/sebastiw/sidan-backend/src/data"
 	"github.com/sebastiw/sidan-backend/src/models"
 	ru "github.com/sebastiw/sidan-backend/src/router_util"
@@ -102,8 +104,35 @@ func (ah ArrHandler) deleteArrHandler(w http.ResponseWriter, r *http.Request) {
 func (ah ArrHandler) readAllArrHandler(w http.ResponseWriter, r *http.Request) {
 	take := MakeDefaultInt(r, "take", "20")
 	skip := MakeDefaultInt(r, "skip", "0")
-	arrs, err := ah.db.ReadArrs(take, skip)
+	rsqlQuery := r.URL.Query().Get("q")
+
+	// Security check: filtering requires 'filtering' scope
+	if rsqlQuery != "" {
+		scopes := auth.GetScopes(r)
+		hasFilteringScope := false
+		if scopes != nil {
+			for _, scope := range scopes {
+				if scope == auth.FilteringScope {
+					hasFilteringScope = true
+					break
+				}
+			}
+		}
+
+		if !hasFilteringScope {
+			http.Error(w, "filtering requires 'filtering' scope", http.StatusForbidden)
+			return
+		}
+	}
+
+	// Pass raw RSQL query to database layer
+	arrs, err := ah.db.ReadArrs(take, skip, rsqlQuery)
 	if err != nil {
+		// Check if it's an RSQL parsing error (400) vs database error (500)
+		if strings.Contains(err.Error(), "RSQL") || strings.Contains(err.Error(), "not allowed") {
+			http.Error(w, fmt.Sprintf("invalid RSQL query: %v", err), http.StatusBadRequest)
+			return
+		}
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
 		return
 	}

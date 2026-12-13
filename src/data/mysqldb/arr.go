@@ -12,8 +12,8 @@ func (d *MySQLDatabase) ReadArr(id int64) (*models.Arr, error) {
 	return d.CommonDB.ReadArr(id)
 }
 
-func (d *MySQLDatabase) ReadArrs(take int, skip int) ([]models.Arr, error) {
-	return d.CommonDB.ReadArrs(take, skip)
+func (d *MySQLDatabase) ReadArrs(take int, skip int, rsqlFilter string) ([]models.Arr, error) {
+	return d.CommonDB.ReadArrs(take, skip, rsqlFilter)
 }
 
 func (d *MySQLDatabase) UpdateArr(arr *models.Arr) (*models.Arr, error) {
