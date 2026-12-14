@@ -2,6 +2,7 @@ package router
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/sebastiw/sidan-backend/src/auth"
 	"github.com/sebastiw/sidan-backend/src/config"
@@ -82,6 +84,9 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	member, err := h.db.ReadMemberByNumber(number)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		member, err = nil, nil // unknown member: handled below like a wrong password
+	}
 	if err != nil {
 		slog.Error("failed to read member", "error", err)
 		http.Error(w, `{"error":"database error"}`, http.StatusInternalServerError)
