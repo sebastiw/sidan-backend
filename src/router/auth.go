@@ -186,6 +186,7 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		Email:        userInfo.Email,
 		Provider:     authState.Provider,
 		ExpiresAt:    time.Now().Add(30 * 24 * time.Hour),
+		LoginAt:      time.Now(),
 	}
 	if err := h.db.CreateSession(session); err != nil {
 		slog.Error("failed to store session", "error", err)
@@ -554,6 +555,17 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 	// Rotate: delete old session
 	h.db.DeleteSession(req.RefreshToken)
 
+	// Hard cap counted from the original login, regardless of refreshing.
+	var hardLimit time.Time
+	if max := auth.MaxSessionLifetime(session.Provider); max > 0 {
+		hardLimit = session.LoginAt.Add(max)
+		if time.Now().After(hardLimit) {
+			slog.Info("session reached max lifetime", "member", session.MemberNumber, "provider", session.Provider)
+			http.Error(w, `{"error":"session expired, log in again"}`, http.StatusUnauthorized)
+			return
+		}
+	}
+
 	member, err := h.db.ReadMemberByNumber(session.MemberNumber)
 	if err != nil || member == nil {
 		http.Error(w, `{"error":"member not found"}`, http.StatusUnauthorized)
@@ -575,7 +587,11 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 		MemberNumber: member.Number,
 		Email:        session.Email,
 		Provider:     session.Provider,
-		ExpiresAt:    time.Now().Add(30 * 24 * time.Hour),
+		ExpiresAt:    time.Now().Add(auth.RefreshTokenLifetime(session.Provider)),
+		LoginAt:      session.LoginAt,
+	}
+	if !hardLimit.IsZero() && newSession.ExpiresAt.After(hardLimit) {
+		newSession.ExpiresAt = hardLimit
 	}
 	if err := h.db.CreateSession(newSession); err != nil {
 		slog.Error("failed to store new session", "error", err)
@@ -590,7 +606,7 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 		"access_token":  jwtToken,
 		"refresh_token": newRefreshToken,
 		"token_type":    "Bearer",
-		"expires_in":    28800,
+		"expires_in":    int(auth.AccessTokenLifetime(session.Provider).Seconds()),
 	})
 }
 

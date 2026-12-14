@@ -9,6 +9,7 @@ type Session struct {
 	Email        string    `gorm:"size:255;not null"`
 	Provider     string    `gorm:"size:32;not null"`
 	ExpiresAt    time.Time `gorm:"not null;index"`
+	LoginAt      time.Time `gorm:"not null"` // original login, kept across refresh rotations
 	CreatedAt    time.Time
 }
 

@@ -1030,6 +1030,39 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         401:
           description: Invalid or expired refresh token
+  /auth/password/login:
+    post:
+      summary: Log in with member number and password (bcrypt). Locks a member for 15 min after 5 failures.
+      tags:
+        - auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  description: Must start with "#" (member). P/S prefixes are not supported yet.
+                  example: "#1234"
+                password:
+                  type: string
+      responses:
+        200:
+          description: JWT and refresh token (renew with POST /auth/web/refresh)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        401:
+          description: Invalid credentials
+        429:
+          description: Too many failed attempts
   /auth/web/logout:
     post:
       summary: Logout (JWT remains valid until expiry — discard client-side)

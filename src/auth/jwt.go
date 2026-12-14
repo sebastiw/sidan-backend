@@ -21,6 +21,34 @@ type JWTClaims struct {
 	jwt.RegisteredClaims
 }
 
+// Token lifetimes. Password logins are shorter than OAuth2 ones: they can't
+// lean on the provider's own session/re-auth, and passwords are the weaker factor.
+const PasswordProvider = "password"
+
+func AccessTokenLifetime(provider string) time.Duration {
+	if provider == PasswordProvider {
+		return time.Hour
+	}
+	return 8 * time.Hour
+}
+
+// RefreshTokenLifetime is how long a refresh token lasts (and is extended by on each rotation).
+func RefreshTokenLifetime(provider string) time.Duration {
+	if provider == PasswordProvider {
+		return 7 * 24 * time.Hour
+	}
+	return 30 * 24 * time.Hour
+}
+
+// MaxSessionLifetime is the hard cap, counted from the original login, after which
+// refreshing stops and the member must log in again. 0 means no cap.
+func MaxSessionLifetime(provider string) time.Duration {
+	if provider == PasswordProvider {
+		return 30 * 24 * time.Hour
+	}
+	return 0
+}
+
 // GenerateJWT creates a signed JWT token
 func GenerateJWT(memberNumber int64, email string, scopes []string, provider string, secret []byte) (string, error) {
 	now := time.Now()
@@ -31,7 +59,7 @@ func GenerateJWT(memberNumber int64, email string, scopes []string, provider str
 		Scopes:       scopes,
 		Provider:     provider,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(now.Add(8 * time.Hour)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(AccessTokenLifetime(provider))),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
 			Issuer:    "sidan-backend",
