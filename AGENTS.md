@@ -103,7 +103,7 @@ sidan-backend/
 
 **Interface** (`src/data/database.go`):
 Defines contract for all database operations:
-- User operations: `GetUserFromEmails()`, `GetUserFromLogin()`
+- User operations: `GetUserFromEmails()`
 - Entry CRUD: `CreateEntry()`, `ReadEntry()`, `ReadEntries()`, `UpdateEntry()`, `DeleteEntry()`
 - Member CRUD: `CreateMember()`, `ReadMember()`, `ReadMembers()`, `UpdateMember()`, `DeleteMember()`
 - Settings: `GetSettingsById()`

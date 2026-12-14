@@ -22,7 +22,6 @@ type Database interface {
 	GetSettingsById(settingsId int64) (*models.Settings, error)
 
 	GetUserFromEmails(emails []string) (*models.User, error)
-	GetUserFromLogin(username string, password string) (*models.User, error)
 
 	CreateEntry(entry *models.Entry) (*models.Entry, error)
 	ReadEntry(id int64) (*models.Entry, error)

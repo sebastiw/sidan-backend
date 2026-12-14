@@ -24,8 +24,7 @@ INSERT INTO cl2007_members
 SET
  number=(SELECT t.number+1 FROM cl2007_members t ORDER BY number DESC LIMIT 1),
  name=?, email=?, im=?, phone=?, adress=?, adressurl=?, title=?, history=?,
- picture=?, password=?, isvalid=?, password_classic=?,
- password_classic_resetstring=?, password_resetstring=?
+ picture=?, password=?, isvalid=?
 `
 
 	res, err := o.db.Exec(q,
@@ -39,10 +38,7 @@ SET
 		m.History,
 		m.Picture,
 		m.Password,
-		m.Isvalid,
-		m.Password_classic,
-		m.Password_classic_resetstring,
-		m.Password_resetstring)
+		m.Isvalid)
 
 	ErrorCheck(err)
 
@@ -59,8 +55,8 @@ func (o MemberOperation) Read(id int) models.Member {
 	q := `
 SELECT
  id, number, name, email, im, phone, adress, adressurl, title, history, picture,
- password, isvalid, password_classic,
- password_classic_resetstring, password_resetstring
+ password, isvalid
+
 FROM cl2007_members
 WHERE id=?
 ORDER BY number DESC,id DESC
@@ -80,10 +76,7 @@ LIMIT 1
 		&m.History,
 		&m.Picture,
 		&m.Password,
-		&m.Isvalid,
-		&m.Password_classic,
-		&m.Password_classic_resetstring,
-		&m.Password_resetstring)
+		&m.Isvalid)
 
 	switch {
 	case err == sql.ErrNoRows:
@@ -105,8 +98,8 @@ func (o MemberOperation) ReadAll(onlyValid bool) []models.Member {
 	q := `
 SELECT
  id, number, name, email, im, phone, adress, adressurl, title, history, picture,
- password, isvalid, password_classic,
- password_classic_resetstring, password_resetstring
+ password, isvalid
+
 FROM cl2007_members
 `+ qval + `
 ORDER BY number DESC, id DESC
@@ -131,10 +124,7 @@ ORDER BY number DESC, id DESC
 			&m.History,
 			&m.Picture,
 			&m.Password,
-			&m.Isvalid,
-			&m.Password_classic,
-			&m.Password_classic_resetstring,
-			&m.Password_resetstring)
+			&m.Isvalid)
 		switch {
 		case err == sql.ErrNoRows:
 		case err != nil:
@@ -152,8 +142,8 @@ func (o MemberOperation) Update(m models.Member) models.Member {
 UPDATE cl2007_members
 SET
  name=?, email=?, im=?, phone=?, adress=?, adressurl=?, title=?, history=?,
- picture=?, password=?, isvalid=?, password_classic=?,
- password_classic_resetstring=?, password_resetstring=?
+ picture=?, password=?, isvalid=?
+
 WHERE id=? AND number=?
 LIMIT 1
 `
@@ -175,9 +165,6 @@ LIMIT 1
 		m.Picture,
 		m.Password,
 		m.Isvalid,
-		m.Password_classic,
-		m.Password_classic_resetstring,
-		m.Password_resetstring,
 		m.Id,
 		m.Number)
 	ErrorCheck(err)

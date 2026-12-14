@@ -20,7 +20,6 @@ type User struct {
 	Type                         UserType `json:"type"`
 	Number                       int64 `json:"number"`
 	Email                        string `json:"email"`
-	FulHaxPass                   string `json:"fulHaxPass"`
 }
 
 func (User) TableName() string {

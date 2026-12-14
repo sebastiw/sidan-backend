@@ -1344,15 +1344,6 @@ components:
         is_valid:
           type: boolean
           nullable: true
-        password_classic:
-          type: string
-          nullable: true
-        password_classic_resetstring:
-          type: string
-          nullable: true
-        password_resetstring:
-          type: string
-          nullable: true
     ProspectLite:
       type: object
       properties:

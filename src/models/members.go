@@ -20,9 +20,6 @@ type Member struct {
 	Picture                      *string `json:"picture"`
 	Password                     *string `json:"password"`
 	Isvalid                      *bool   `json:"is_valid"`
-	Password_classic             *string `json:"password_classic"`
-	Password_classic_resetstring *string `json:"password_classic_resetstring"`
-	Password_resetstring         *string `json:"password_resetstring"`
 }
 
 func (Member) TableName() string {
