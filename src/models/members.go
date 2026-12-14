@@ -3,6 +3,7 @@ package models
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 //swagger:response Member
@@ -19,6 +20,8 @@ type Member struct {
 	History                      *string `json:"history"`
 	Picture                      *string `json:"picture"`
 	Password                     *string `json:"password"`
+	PasswordResetHash            *string `json:"-"`
+	PasswordResetExpires         *time.Time `json:"-"`
 	Isvalid                      *bool   `json:"is_valid"`
 }
 

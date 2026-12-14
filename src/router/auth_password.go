@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -103,13 +102,8 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 
 	// Username is "#<number>". P/S (prospect/suspect) are not supported yet,
 	// but the prefix is required so they can be added without ambiguity.
-	username := strings.TrimSpace(req.Username)
-	if !strings.HasPrefix(username, "#") {
-		http.Error(w, `{"error":"invalid credentials"}`, http.StatusUnauthorized)
-		return
-	}
-	number, err := strconv.ParseInt(username[1:], 10, 64)
-	if err != nil || number <= 0 {
+	number, err := parseMemberUsername(req.Username)
+	if err != nil {
 		http.Error(w, `{"error":"invalid credentials"}`, http.StatusUnauthorized)
 		return
 	}
@@ -172,7 +166,7 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("login successful", "provider", "password", "member", member.Number)
+	slog.Info("login successful", "provider", auth.PasswordProvider, "member", member.Number)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{

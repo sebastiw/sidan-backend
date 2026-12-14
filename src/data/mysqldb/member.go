@@ -1,6 +1,8 @@
 package mysqldb
 
 import (
+       "time"
+
        "github.com/sebastiw/sidan-backend/src/models"
 )
 
@@ -30,4 +32,12 @@ func (d *MySQLDatabase) UpdateMember(member *models.Member) (*models.Member, err
 
 func (d *MySQLDatabase) DeleteMember(member *models.Member) (*models.Member, error) {
 	return d.CommonDB.DeleteMember(member)
+}
+
+func (d *MySQLDatabase) SetPasswordReset(number int64, tokenHash string, expires time.Time) error {
+	return d.CommonDB.SetPasswordReset(number, tokenHash, expires)
+}
+
+func (d *MySQLDatabase) ResetPassword(number int64, passwordHash string) error {
+	return d.CommonDB.ResetPassword(number, passwordHash)
 }

@@ -50,6 +50,8 @@ type MailConfiguration struct {
 	Port     int
 	User     string
 	Password string
+	From     string // sender of system mail (password reset)
+	ResetURL string // page that takes ?username=&token= and posts to /auth/password/reset
 }
 
 type JWTConfiguration struct {
@@ -103,6 +105,7 @@ func ReadConfig(configuration *Configuration) {
 	viper.SetDefault("database.port", "3306")
 	viper.SetDefault("mail.host", "localhost")
 	viper.SetDefault("mail.port", "25")
+	viper.SetDefault("mail.from", "noreply@chalmerslosers.com")
 	viper.SetDefault("server.staticpath", "./static")
 	viper.SetDefault("jwt.expiryhours", 8)
 	viper.SetDefault("fdroid.reponame", "F-Droid Repository")

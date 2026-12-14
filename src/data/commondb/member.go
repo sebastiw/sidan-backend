@@ -2,6 +2,7 @@ package commondb
 
 import (
 	"errors"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -95,4 +96,23 @@ func (d *CommonDatabase) DeleteMember(member *models.Member) (*models.Member, er
 		return nil, result.Error
 	}
 	return member, nil
+}
+
+// SetPasswordReset stores a hashed one-time reset token for a member.
+func (d *CommonDatabase) SetPasswordReset(number int64, tokenHash string, expires time.Time) error {
+	return d.DB.Model(&models.Member{}).Where("number = ?", number).
+		Updates(map[string]interface{}{"password_reset_hash": tokenHash, "password_reset_expires": expires}).Error
+}
+
+// ResetPassword sets a new password hash, clears the reset token and logs the
+// member out everywhere by deleting all their refresh-token sessions.
+func (d *CommonDatabase) ResetPassword(number int64, passwordHash string) error {
+	return d.DB.Transaction(func(tx *gorm.DB) error {
+		err := tx.Model(&models.Member{}).Where("number = ?", number).
+			Updates(map[string]interface{}{"password": passwordHash, "password_reset_hash": nil, "password_reset_expires": nil}).Error
+		if err != nil {
+			return err
+		}
+		return tx.Where("member_number = ?", number).Delete(&models.Session{}).Error
+	})
 }

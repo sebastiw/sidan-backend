@@ -38,3 +38,11 @@ func TestLoginLockoutIsPerIP(t *testing.T) {
 		t.Error("real member on another IP must not be locked")
 	}
 }
+
+func TestParseMemberUsername(t *testing.T) {
+	for in, want := range map[string]bool{"#1234": true, " #7 ": true, "1234": false, "#": false, "#0": false, "#-3": false, "P12": false, "#12a": false} {
+		if _, err := parseMemberUsername(in); (err == nil) != want {
+			t.Errorf("%q: got err %v, want ok=%v", in, err, want)
+		}
+	}
+}

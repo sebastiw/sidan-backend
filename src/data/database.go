@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"errors"
+	"time"
 
 	// "gorm.io/gorm"
 
@@ -37,6 +38,8 @@ type Database interface {
 	ReadMembers(onlyValid bool) ([]models.Member, error)
 	UpdateMember(member *models.Member) (*models.Member, error)
 	DeleteMember(member *models.Member) (*models.Member, error)
+	SetPasswordReset(number int64, tokenHash string, expires time.Time) error
+	ResetPassword(number int64, passwordHash string) error
 
 	CreateArr(arr *models.Arr) (*models.Arr, error)
 	ReadArr(id int64) (*models.Arr, error)

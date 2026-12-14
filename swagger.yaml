@@ -1063,6 +1063,61 @@ paths:
           description: Invalid credentials
         429:
           description: Too many failed attempts
+  /auth/password/forgot:
+    post:
+      summary: Email a one-time password reset token (valid 1 hour). Always returns 200 so member numbers can't be probed.
+      tags:
+        - auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+              properties:
+                username:
+                  type: string
+                  example: "#1234"
+      responses:
+        200:
+          description: Request accepted (mail is sent only if the member exists and has an email)
+        429:
+          description: Too many attempts from this IP
+  /auth/password/reset:
+    post:
+      summary: Set a new password with the emailed token. Logs the member out of all sessions.
+      tags:
+        - auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - token
+                - password
+              properties:
+                username:
+                  type: string
+                  example: "#1234"
+                token:
+                  type: string
+                password:
+                  type: string
+                  description: 8-72 bytes
+      responses:
+        200:
+          description: Password changed
+        400:
+          description: Invalid or expired token, or password too short/long
+        429:
+          description: Too many attempts from this IP
   /auth/web/logout:
     post:
       summary: Logout (JWT remains valid until expiry — discard client-side)

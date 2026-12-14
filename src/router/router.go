@@ -97,6 +97,8 @@ func Mux(db data.Database) http.Handler {
 	r.HandleFunc("/auth/web/callback", authHandler.Callback).Methods("GET", "OPTIONS")
 	r.HandleFunc("/auth/web/refresh", authHandler.Token).Methods("POST", "OPTIONS")
 	r.HandleFunc("/auth/password/login", authHandler.PasswordLogin).Methods("POST", "OPTIONS")
+	r.HandleFunc("/auth/password/forgot", authHandler.PasswordForgot).Methods("POST", "OPTIONS")
+	r.HandleFunc("/auth/password/reset", authHandler.PasswordReset).Methods("POST", "OPTIONS")
 
 	// Auth handlers (authenticated endpoints)
 	r.Handle("/auth/session", authMiddleware.RequireAuth(http.HandlerFunc(authHandler.GetSession))).Methods("GET", "OPTIONS")
