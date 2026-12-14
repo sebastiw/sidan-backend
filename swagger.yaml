@@ -1032,7 +1032,7 @@ paths:
           description: Invalid or expired refresh token
   /auth/password/login:
     post:
-      summary: Log in with member number and password (bcrypt). Locks a member for 15 min after 5 failures.
+      summary: Log in with member number and password (bcrypt). Rate limited per client IP: 5 failed attempts lock that IP for 15 min.
       tags:
         - auth
       security: []

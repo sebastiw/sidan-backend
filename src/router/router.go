@@ -45,7 +45,7 @@ func LogHTTP(handler http.Handler) http.HandlerFunc {
 			slog.String("RequestId",  ru.GetRequestId(r)),
 			slog.String("Host",       r.Host),
 			slog.Duration("Duration", duration),
-			slog.String("RemoteAddr", r.RemoteAddr),
+			slog.String("RemoteAddr", clientIP(r)),
 			slog.String("Method",     r.Method),
 			slog.String("RequestURI", r.RequestURI),
 			slog.String("Proto",      r.Proto),

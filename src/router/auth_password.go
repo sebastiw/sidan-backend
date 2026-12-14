@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -23,29 +24,63 @@ const (
 	loginLockout     = 15 * time.Minute
 )
 
-// Failed attempts per member number, in memory (reset on restart).
+// Failed attempts per client IP, in memory (reset on restart). Keyed on the IP
+// (not the member number) so strangers can't lock a real member out.
 var (
 	loginMu       sync.Mutex
-	loginFailures = map[int64][]time.Time{}
+	loginFailures = map[string][]time.Time{}
 )
 
-func loginLocked(number int64) bool {
-	loginMu.Lock()
-	defer loginMu.Unlock()
-	recent := loginFailures[number][:0]
-	for _, t := range loginFailures[number] {
+// recentFailures drops expired entries for ip and returns how many are left.
+func recentFailures(ip string) int {
+	recent := loginFailures[ip][:0]
+	for _, t := range loginFailures[ip] {
 		if time.Since(t) < loginLockout {
 			recent = append(recent, t)
 		}
 	}
-	loginFailures[number] = recent
-	return len(recent) >= maxLoginFailures
+	if len(recent) == 0 {
+		delete(loginFailures, ip)
+	} else {
+		loginFailures[ip] = recent
+	}
+	return len(recent)
 }
 
-func loginFailed(number int64) {
+func loginLocked(ip string) bool {
 	loginMu.Lock()
 	defer loginMu.Unlock()
-	loginFailures[number] = append(loginFailures[number], time.Now())
+	return recentFailures(ip) >= maxLoginFailures
+}
+
+func loginFailed(ip string) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	loginFailures[ip] = append(loginFailures[ip], time.Now())
+
+	if len(loginFailures) > 10000 { // sweep so the map can't grow without bound
+		for k := range loginFailures {
+			recentFailures(k)
+		}
+	}
+}
+
+// clientIP returns the caller's address. Behind our reverse proxy (nginx
+// Proxy Manager in docker, private 172.16.0.0/12 range) the TCP peer is the
+// proxy, so X-Real-IP is used, but only when the peer is a private/loopback
+// address. Direct callers from the internet can't spoof it.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	peer := net.ParseIP(host)
+	if peer != nil && (peer.IsLoopback() || peer.IsPrivate()) {
+		if real := net.ParseIP(strings.TrimSpace(r.Header.Get("X-Real-IP"))); real != nil {
+			return real.String()
+		}
+	}
+	return host
 }
 
 // dummyHash makes unknown members cost the same bcrypt time as wrong passwords.
@@ -64,6 +99,8 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ip := clientIP(r)
+
 	// Username is "#<number>". P/S (prospect/suspect) are not supported yet,
 	// but the prefix is required so they can be added without ambiguity.
 	username := strings.TrimSpace(req.Username)
@@ -77,8 +114,8 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if loginLocked(number) {
-		slog.Warn("password login locked", "member", number)
+	if loginLocked(ip) {
+		slog.Warn("password login locked", "member", number, "ip", ip)
 		http.Error(w, `{"error":"too many attempts, try again later"}`, http.StatusTooManyRequests)
 		return
 	}
@@ -101,8 +138,8 @@ func (h *AuthHandler) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 		valid = false
 	}
 	if bcrypt.CompareHashAndPassword(hash, []byte(req.Password)) != nil || !valid {
-		loginFailed(number)
-		slog.Warn("password login failed", "member", number)
+		loginFailed(ip)
+		slog.Warn("password login failed", "member", number, "ip", ip)
 		http.Error(w, `{"error":"invalid credentials"}`, http.StatusUnauthorized)
 		return
 	}

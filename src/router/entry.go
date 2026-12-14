@@ -184,7 +184,7 @@ func (eh EntryHandler) likeEntryHandler(w http.ResponseWriter, r *http.Request) 
 	}
 
 	sig := strconv.FormatInt(member.Number, 10)
-	host := r.RemoteAddr
+	host := clientIP(r)
 	err := eh.db.LikeEntry(id, sig, host)
 	if err != nil {
 		http.Error(w, fmt.Sprintf(`{"error":"%v"}`, err.Error()), http.StatusInternalServerError)
