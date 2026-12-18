@@ -207,6 +207,9 @@ func sendResetMail(to string, number int64, token string) error {
 		"Content-Type: text/plain; charset=UTF-8\r\n" +
 		"\r\n" + body)
 
-	auth := smtp.PlainAuth("", cfg.User, cfg.Password, cfg.Host)
+	var auth smtp.Auth
+	if cfg.User != "" {
+		auth = smtp.PlainAuth("", cfg.User, cfg.Password, cfg.Host)
+	}
 	return smtp.SendMail(fmt.Sprintf("%s:%d", cfg.Host, cfg.Port), auth, cfg.From, []string{to}, msg)
 }

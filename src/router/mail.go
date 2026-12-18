@@ -48,7 +48,10 @@ func (mh MailHandler) createMailHandler(w http.ResponseWriter, r *http.Request) 
 
 	slog.Debug(ru.GetRequestId(r), "mail", m.Fmt())
 
-	auth := smtp.PlainAuth("", mh.Username, mh.Password, mh.Host)
+	var auth smtp.Auth
+	if mh.Username != "" {
+		auth = smtp.PlainAuth("", mh.Username, mh.Password, mh.Host)
+	}
 	err = smtp.SendMail(fmt.Sprintf("%s:%d", mh.Host, mh.Port), auth, m.FromEmail, m.ToEmails, msg)
 	if err != nil {
 		slog.Error(ru.GetRequestId(r), "Send mail error:", err)
