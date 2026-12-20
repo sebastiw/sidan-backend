@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/sebastiw/sidan-backend/src/models"
 )
@@ -18,11 +19,17 @@ func (d *CommonDatabase) ReadTopArr(from, to string, limit int) ([]models.TopSta
 	query := d.DB.Model(&models.Arr{}).
 		Where("fularr IS NULL OR LOWER(fularr) NOT IN ?", []string{"1", "true"}).
 		Where("deltagare <> ''")
+	// Compare on the bare column (works for "YYYY-MM-DD HH:MM" strings too)
 	if from != "" {
-		query = query.Where("LEFT(start_date, 10) >= ?", from)
+		query = query.Where("start_date >= ?", from)
 	}
 	if to != "" {
-		query = query.Where("LEFT(start_date, 10) <= ?", to)
+		toDate, err := time.Parse("2006-01-02", to)
+		if err != nil {
+			return nil, err
+		}
+		// start_date < the day after "to", so all of "to" is included
+		query = query.Where("start_date < ?", toDate.AddDate(0, 0, 1).Format("2006-01-02"))
 	}
 
 	var deltagare []string
@@ -91,11 +98,18 @@ func (d *CommonDatabase) ReadTopEnheter(from, to string, limit int) ([]models.To
 		Where("enheter <> -1").
 		Where("sig REGEXP ?", "^[#sSpP]").
 		Where("LENGTH(SUBSTRING_INDEX(TRIM(sig), ' ', 1)) > 1")
+	// Compare on the bare column so an index on datetime can be used
+	// (wrapping it in DATE() forces a full table scan).
 	if from != "" {
-		query = query.Where("DATE(datetime) >= ?", from)
+		query = query.Where("datetime >= ?", from)
 	}
 	if to != "" {
-		query = query.Where("DATE(datetime) <= ?", to)
+		toDate, err := time.Parse("2006-01-02", to)
+		if err != nil {
+			return nil, err
+		}
+		// datetime < the day after "to", so all of "to" is included
+		query = query.Where("datetime < ?", toDate.AddDate(0, 0, 1).Format("2006-01-02"))
 	}
 
 	var top []models.TopStatistic
