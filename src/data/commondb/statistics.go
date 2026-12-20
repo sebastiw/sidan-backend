@@ -74,7 +74,7 @@ func (d *CommonDatabase) ReadTopLikes(from, to string, limit int) ([]models.TopS
 	var top []models.TopStatistic
 	result := query.
 		Group("sig").
-		Order("count DESC").
+		Order("count DESC, sig ASC").
 		Limit(limit).
 		Scan(&top)
 	if result.Error != nil {
@@ -89,7 +89,7 @@ func (d *CommonDatabase) ReadTopEnheter(from, to string, limit int) ([]models.To
 	query := d.DB.Model(&models.Entry{}).
 		Select("SUBSTRING_INDEX(TRIM(sig), ' ', 1) AS sig, SUM(enheter) AS count").
 		Where("enheter <> -1").
-		Where("sig REGEXP ?", "^[#]").
+		Where("sig REGEXP ?", "^[#sSpP]").
 		Where("LENGTH(SUBSTRING_INDEX(TRIM(sig), ' ', 1)) > 1")
 	if from != "" {
 		query = query.Where("DATE(datetime) >= ?", from)
@@ -102,7 +102,7 @@ func (d *CommonDatabase) ReadTopEnheter(from, to string, limit int) ([]models.To
 	result := query.
 		Group("SUBSTRING_INDEX(TRIM(sig), ' ', 1)").
 		Having("SUM(enheter) > 0").
-		Order("count DESC").
+		Order("count DESC, sig ASC").
 		Limit(limit).
 		Scan(&top)
 	if result.Error != nil {
