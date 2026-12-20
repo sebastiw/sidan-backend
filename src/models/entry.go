@@ -38,6 +38,7 @@ type Entry struct {
 	Likes          int64       `gorm:"-" json:"likes"` // Count from 2003_likes table
 	Secret         bool        `gorm:"-" json:"secret"` // TRUE if ANY permission exists
 	PersonalSecret bool        `gorm:"-" json:"personal_secret"` // TRUE if permission with user_id != 0 exists
+	Liked          bool        `gorm:"-" json:"liked"` // TRUE if the authenticated viewer has liked this entry (set by the router)
 	
 	// Relationships
 	SideKicks      []SideKick   `gorm:"foreignKey:Id" json:"sidekicks"`

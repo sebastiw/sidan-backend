@@ -1376,6 +1376,9 @@ components:
           type: boolean
         personal_secret:
           type: boolean
+        liked:
+          type: boolean
+          description: True if the authenticated caller has liked the entry (always false when unauthenticated)
         sidekicks:
           type: array
           items:

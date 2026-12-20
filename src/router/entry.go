@@ -166,7 +166,7 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 		viewerMemberID = &member.Number
 	}
 
-	// Apply message filtering to all entries
+	// Apply message filtering (and the per-viewer liked flag) to all entries
 	FilterEntriesMessages(entries, viewerMemberID)
 
 	w.Header().Set("Content-Type", "application/json")

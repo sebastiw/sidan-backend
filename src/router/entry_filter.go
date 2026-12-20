@@ -8,13 +8,16 @@ import (
 	"github.com/sebastiw/sidan-backend/src/models"
 )
 
-// FilterEntryMessage applies permission-based message filtering
+// FilterEntryMessage applies permission-based message filtering and sets Entry.Liked
 // Logic matches stored procedure ReadEntries:
 // - No permissions (public) → show full message
 // - user_id=0 (secret to everyone) → show full message
 // - Has specific user_ids and (requester in list OR requester is author) → show message with prefix
 // - Has specific user_ids and requester NOT in list → show only "hemlis" and clear all other fields
 func FilterEntryMessage(entry *models.Entry, viewerMemberID *int64) {
+	// Per-viewer flag; redactEntry clears it again for entries the viewer can't read
+	setLiked(entry, viewerMemberID)
+
 	// No permissions = public entry, show full message
 	if len(entry.Permissions) == 0 {
 		return
@@ -91,6 +94,7 @@ func redactEntry(entry *models.Entry) {
 	entry.Enheter = 0
 	entry.SideKicks = nil
 	entry.Likes = 0
+	entry.Liked = false
 }
 
 // FilterEntriesMessages applies FilterEntryMessage to a slice of entries
@@ -116,4 +120,20 @@ func extractMemberIDFromSig(sig string) *int64 {
 	}
 
 	return nil
+}
+
+// setLiked sets entry.Liked if the viewer (nil if unauthenticated) has liked it.
+// Likes by members are stored with the member number as sig (see likeEntryHandler).
+func setLiked(entry *models.Entry, viewerMemberID *int64) {
+	entry.Liked = false
+	if viewerMemberID == nil {
+		return
+	}
+	sig := strconv.FormatInt(*viewerMemberID, 10)
+	for _, like := range entry.LikeRecords {
+		if like.Sig == sig {
+			entry.Liked = true
+			return
+		}
+	}
 }
