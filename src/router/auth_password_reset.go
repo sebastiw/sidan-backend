@@ -202,7 +202,7 @@ func sendResetMail(to string, number int64, token string) error {
 
 	msg := []byte("From: " + cfg.From + "\r\n" +
 		"To: " + to + "\r\n" +
-		"Subject: =?UTF-8?B?Tnl0dCBsw7ZzZW5vcmQ=?=\r\n" + // "Nytt lösenord"
+		"Subject: Nytt Loserord\r\n" +
 		"MIME-Version: 1.0\r\n" +
 		"Content-Type: text/plain; charset=UTF-8\r\n" +
 		"\r\n" + body)
