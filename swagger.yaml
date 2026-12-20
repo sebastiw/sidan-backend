@@ -381,14 +381,14 @@ paths:
       security:
         - BearerAuth: []
         - {}
-      description: Returns ProspectLite (id, status, number, history) when unauthenticated, full data with read:member scope. Filter by type with status=P (prospect) or status=S (suspect).
+      description: Returns ProspectLite (id, status, number, name, history) when unauthenticated, full data with read:member scope. Filter by status with status=B, status=S (suspect) or status=P (prospect).
       parameters:
         - name: status
           in: query
-          description: Filter by type - P (prospect) or S (suspect). Omit for all.
+          description: Filter by status - B, S (suspect) or P (prospect). Omit for all.
           schema:
             type: string
-            enum: [P, S]
+            enum: [B, S, P]
       responses:
         200:
           description: List of prospects/suspects
@@ -430,7 +430,7 @@ paths:
       security:
         - BearerAuth: []
         - {}
-      description: Returns ProspectLite (id, status, number, history) when unauthenticated, full data with read:member scope.
+      description: Returns ProspectLite (id, status, number, name, history) when unauthenticated, full data with read:member scope.
       parameters:
         - name: id
           in: path
@@ -1440,11 +1440,13 @@ components:
           format: int64
         status:
           type: string
-          enum: [P, S]
-          description: "P = prospect, S = suspect"
+          enum: [B, S, P]
+          description: 'P = prospect, S = suspect, B = needs motivation'
         number:
           type: integer
           format: int64
+        name:
+          type: string
         history:
           type: string
     Prospect:
@@ -1458,8 +1460,8 @@ components:
           format: int64
         status:
           type: string
-          enum: [P, S]
-          description: "P = prospect, S = suspect"
+          enum: [B, S, P]
+          description: "P = prospect, S = suspect, B = needs motivation"
         number:
           type: integer
           format: int64

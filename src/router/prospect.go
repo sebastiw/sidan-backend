@@ -134,6 +134,7 @@ func (ph ProspectHandler) readProspectUnauthedHandler(w http.ResponseWriter, r *
 		Id:      prospect.Id,
 		Status:  prospect.Status,
 		Number:  prospect.Number,
+		Name:    prospect.Name,
 		History: prospect.History,
 	})
 }
@@ -152,6 +153,7 @@ func (ph ProspectHandler) readAllProspectUnauthedHandler(w http.ResponseWriter, 
 			Id:      p.Id,
 			Status:  p.Status,
 			Number:  p.Number,
+			Name:    p.Name,
 			History: p.History,
 		}
 	}

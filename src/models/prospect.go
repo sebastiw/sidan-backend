@@ -24,6 +24,7 @@ type ProspectLite struct {
 	Id      int64  `json:"id"`
 	Status  string `json:"status"`
 	Number  int64  `json:"number"`
+	Name    string `json:"name"`
 	History string `json:"history"`
 }
 
