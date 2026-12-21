@@ -148,7 +148,7 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	// Pass raw RSQL query to database layer
-	entries, err := eh.db.ReadEntries(take, skip, rsqlQuery)
+	entries, total, err := eh.db.ReadEntries(take, skip, rsqlQuery)
 	if err != nil {
 		// Check if it's an RSQL parsing error (400) vs database error (500)
 		if strings.Contains(err.Error(), "RSQL") || strings.Contains(err.Error(), "not allowed") {
@@ -169,6 +169,7 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 	// Apply message filtering (and the per-viewer liked flag) to all entries
 	FilterEntriesMessages(entries, viewerMemberID)
 
+	w.Header().Set("X-Total-Count", strconv.FormatInt(total, 10))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(entries)
 }

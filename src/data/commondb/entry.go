@@ -6,6 +6,7 @@ import (
 
 	rsql "github.com/sebastiw/go-rsql-mysql"
 	"github.com/sebastiw/sidan-backend/src/models"
+	"gorm.io/gorm"
 )
 
 // RSQL configuration for entries filtering
@@ -83,7 +84,9 @@ func (d *CommonDatabase) ReadEntry(id int64) (*models.Entry, error) {
 	return &entry, nil
 }
 
-func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]models.Entry, error) {
+// ReadEntries lists entries newest first. The returned total is the number of
+// entries matching rsqlFilter (may be empty), ignoring take and skip.
+func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]models.Entry, int64, error) {
 	var entries []models.Entry
 
 	// Start with base query
@@ -104,13 +107,13 @@ func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]m
 			}),
 		)
 		if err != nil {
-			return nil, fmt.Errorf("RSQL parser creation failed: %w", err)
+			return nil, 0, fmt.Errorf("RSQL parser creation failed: %w", err)
 		}
 
 		// Parse RSQL query string to SQL
 		sqlCondition, err := parser.Process(rsqlFilter, rsql.SetAllowedKeys(entryAllowedKeys))
 		if err != nil {
-			return nil, fmt.Errorf("RSQL parse error: %w", err)
+			return nil, 0, fmt.Errorf("RSQL parse error: %w", err)
 		}
 
 		whereClause, havingClause := SplitWhereHaving(sqlCondition)
@@ -136,8 +139,16 @@ func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]m
 		}
 	}
 
+	// Count before pagination. Counting a sub-select works for grouped queries too.
+	var total int64
+	countQuery := query.Session(&gorm.Session{}).Select("cl2003_msgs.id")
+	result := d.DB.Table("(?) AS matching", countQuery).Count(&total)
+	if result.Error != nil {
+		return nil, 0, result.Error
+	}
+
 	// Execute query with ordering and pagination
-	result := query.
+	result = query.
 		Order("cl2003_msgs.id DESC"). // Explicit table prefix to avoid ambiguity
 		Limit(take).
 		Offset(skip).
@@ -147,7 +158,7 @@ func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]m
 		Find(&entries)
 
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, 0, result.Error
 	}
 
 	// Post-process: compute virtual fields from loaded relationships
@@ -163,7 +174,7 @@ func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]m
 		}
 	}
 
-	return entries, nil
+	return entries, total, nil
 }
 
 func (d *CommonDatabase) UpdateEntry(entry *models.Entry) (*models.Entry, error) {

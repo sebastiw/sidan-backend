@@ -116,7 +116,13 @@ paths:
             type: string
       responses:
         200:
-          description: List of entries
+          description: List of entries. The X-Total-Count header holds the number of matching entries, ignoring skip/take.
+          headers:
+            X-Total-Count:
+              description: Total number of entries matching q
+              schema:
+                type: integer
+                format: int64
           content:
             application/json:
               schema:
