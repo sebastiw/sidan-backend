@@ -127,9 +127,10 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 	take := MakeDefaultInt(r, "take", "20")
 	skip := MakeDefaultInt(r, "skip", "0")
 	rsqlQuery := r.URL.Query().Get("q")
+	search := r.URL.Query().Get("search")
 
-	// Security check: filtering requires 'filtering' scope
-	if rsqlQuery != "" {
+	// Security check: filtering and searching require 'filtering' scope
+	if rsqlQuery != "" || search != "" {
 		scopes := auth.GetScopes(r)
 		hasFilteringScope := false
 		if scopes != nil {
@@ -147,8 +148,15 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 		}
 	}
 
-	// Pass raw RSQL query to database layer
-	entries, total, err := eh.db.ReadEntries(take, skip, rsqlQuery)
+	// Get viewer member ID from auth context (nil if unauthenticated)
+	var viewerMemberID *int64
+	member := GetMemberFromContext(r)
+	if member != nil {
+		viewerMemberID = &member.Number
+	}
+
+	// Pass raw RSQL query and free-text search to database layer
+	entries, total, err := eh.db.ReadEntries(take, skip, rsqlQuery, search, viewerMemberID)
 	if err != nil {
 		// Check if it's an RSQL parsing error (400) vs database error (500)
 		if strings.Contains(err.Error(), "RSQL") || strings.Contains(err.Error(), "not allowed") {
@@ -157,13 +165,6 @@ func (eh EntryHandler) readAllEntryHandler(w http.ResponseWriter, r *http.Reques
 		}
 		http.Error(w, fmt.Sprintf("unable to render the error page: %v", err.Error()), http.StatusInternalServerError)
 		return
-	}
-
-	// Get viewer member ID from auth context (nil if unauthenticated)
-	var viewerMemberID *int64
-	member := GetMemberFromContext(r)
-	if member != nil {
-		viewerMemberID = &member.Number
 	}
 
 	// Apply message filtering (and the per-viewer liked flag) to all entries

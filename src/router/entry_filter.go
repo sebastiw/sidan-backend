@@ -26,7 +26,7 @@ func FilterEntryMessage(entry *models.Entry, viewerMemberID *int64) {
 	// Check if secret to everyone (user_id=0)
 	isSecretToEveryone := false
 	permittedUserIDs := []int64{}
-	
+
 	for _, perm := range entry.Permissions {
 		if perm.UserId == 0 {
 			isSecretToEveryone = true
@@ -104,21 +104,17 @@ func FilterEntriesMessages(entries []models.Entry, viewerMemberID *int64) {
 	}
 }
 
-// extractMemberIDFromSig extracts member ID from signature like "#123" or "P456"
-// Returns nil if signature doesn't match expected format
+// extractMemberIDFromSig extracts the member number from a member signature like "#123".
+// Only "#N" is a member: "P456" (prospect) and "S789" (suspect) are other people whose
+// numbers get reused, so they must not be mistaken for member 456 or 789.
+// Returns nil if the signature isn't a member signature.
 func extractMemberIDFromSig(sig string) *int64 {
-	if len(sig) < 2 {
+	if len(sig) < 2 || sig[0] != '#' {
 		return nil
 	}
-
-	// Handle "#123", "P456", "S789" formats
-	if sig[0] == '#' || sig[0] == 'P' || sig[0] == 'S' {
-		numStr := sig[1:]
-		if num, err := strconv.ParseInt(numStr, 10, 64); err == nil {
-			return &num
-		}
+	if num, err := strconv.ParseInt(sig[1:], 10, 64); err == nil {
+		return &num
 	}
-
 	return nil
 }
 

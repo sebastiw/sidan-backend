@@ -111,7 +111,16 @@ paths:
             default: 20
         - name: q
           in: query
-          description: RSQL filter expression (e.g. `sig==foo`, `olsug=gt=-1`, `sig==foo,sig==bar`)
+          description: RSQL filter expression (e.g. `sig==foo`, `olsug=gt=-1`, `sig==foo,sig==bar`). Requires the filtering scope.
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: |
+            Free-text search. Whitespace separated words, every word must \
+            occur (case-insensitive) in id, datetime, msg or sig. Only entries \
+            the caller may read are matched (secret entries the caller can't \
+            read are skipped). Requires the filtering scope.
           schema:
             type: string
       responses:
@@ -119,7 +128,7 @@ paths:
           description: List of entries. The X-Total-Count header holds the number of matching entries, ignoring skip/take.
           headers:
             X-Total-Count:
-              description: Total number of entries matching q
+              description: Total number of entries matching q/search
               schema:
                 type: integer
                 format: int64

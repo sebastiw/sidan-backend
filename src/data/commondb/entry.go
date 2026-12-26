@@ -2,6 +2,8 @@ package commondb
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	rsql "github.com/sebastiw/go-rsql-mysql"
@@ -84,9 +86,50 @@ func (d *CommonDatabase) ReadEntry(id int64) (*models.Entry, error) {
 	return &entry, nil
 }
 
-// ReadEntries lists entries newest first. The returned total is the number of
-// entries matching rsqlFilter (may be empty), ignoring take and skip.
-func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]models.Entry, int64, error) {
+// likeEscaper escapes the LIKE wildcards in user supplied search words.
+var likeEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
+// entrySearchColumns are the columns a search word may match, cast to text.
+var entrySearchColumns = []string{
+	"CAST(cl2003_msgs.id AS CHAR)",
+	"CAST(cl2003_msgs.datetime AS CHAR)",
+	"cl2003_msgs.msg",
+	"cl2003_msgs.sig",
+}
+
+// applyEntrySearch limits query to entries matching every word of search, and
+// that the viewer may read: public entries, entries secret to all members (if
+// viewer is a member), and personal secrets the viewer wrote or is addressed by.
+// Secret entries the viewer cannot read are excluded rather than matched and
+// redacted, so a search can't be used to probe their content.
+func applyEntrySearch(query *gorm.DB, search string, viewer *int64) *gorm.DB {
+	for _, word := range strings.Fields(search) {
+		pattern := "%" + likeEscaper.Replace(word) + "%"
+		conds := make([]string, len(entrySearchColumns))
+		args := make([]interface{}, len(entrySearchColumns))
+		for i, col := range entrySearchColumns {
+			conds[i] = col + " LIKE ? ESCAPE '!'"
+			args[i] = pattern
+		}
+		query = query.Where("("+strings.Join(conds, " OR ")+")", args...)
+	}
+
+	visible := "NOT EXISTS (SELECT 1 FROM cl2003_permissions perm WHERE perm.id = cl2003_msgs.id)"
+	if viewer != nil {
+		n := strconv.FormatInt(*viewer, 10)
+		visible += " OR EXISTS (SELECT 1 FROM cl2003_permissions perm WHERE perm.id = cl2003_msgs.id AND perm.user_id IN (0, ?))" +
+			" OR cl2003_msgs.sig = ?"
+		return query.Where("("+visible+")", *viewer, "#"+n)
+	}
+	return query.Where("(" + visible + ")")
+}
+
+// ReadEntries lists entries newest first. rsqlFilter and search may be empty.
+// search: every whitespace separated word must occur (case-insensitive) in id,
+// datetime, msg or sig, limited to entries viewer (nil if unauthenticated) may read.
+// The returned total is the number of entries matching rsqlFilter and search,
+// ignoring take and skip.
+func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string, search string, viewer *int64) ([]models.Entry, int64, error) {
 	var entries []models.Entry
 
 	// Start with base query
@@ -137,6 +180,10 @@ func (d *CommonDatabase) ReadEntries(take int, skip int, rsqlFilter string) ([]m
 		if havingClause != "" {
 			query = query.Having(havingClause)
 		}
+	}
+
+	if strings.TrimSpace(search) != "" {
+		query = applyEntrySearch(query, search, viewer)
 	}
 
 	// Count before pagination. Counting a sub-select works for grouped queries too.

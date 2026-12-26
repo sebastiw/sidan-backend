@@ -37,14 +37,14 @@ func TestReadEntries_Total(t *testing.T) {
 	repo := &commondb.CommonDatabase{DB: db}
 
 	t.Run("counts everything and ignores take", func(t *testing.T) {
-		es, total, err := repo.ReadEntries(2, 0, "")
+		es, total, err := repo.ReadEntries(2, 0, "", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, es, 2)
 		assert.Equal(t, int64(5), total)
 	})
 
 	t.Run("total counts grouped RSQL queries once per entry", func(t *testing.T) {
-		_, total, err := repo.ReadEntries(1, 0, "likes=lt=5")
+		_, total, err := repo.ReadEntries(1, 0, "likes=lt=5", "", nil)
 		assert.NoError(t, err)
 		assert.Equal(t, int64(5), total)
 	})

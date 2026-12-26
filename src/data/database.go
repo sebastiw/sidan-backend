@@ -26,8 +26,7 @@ type Database interface {
 
 	CreateEntry(entry *models.Entry) (*models.Entry, error)
 	ReadEntry(id int64) (*models.Entry, error)
-	// ReadEntries returns the page of entries and the total number of matches (ignoring take/skip).
-	ReadEntries(take int, skip int, filter string) ([]models.Entry, int64, error)
+	ReadEntries(take int, skip int, filter string, search string, viewer *int64) ([]models.Entry, int64, error)
 	UpdateEntry(entry *models.Entry) (*models.Entry, error)
 	DeleteEntry(entry *models.Entry) (*models.Entry, error)
 	LikeEntry(entryId int64, sig string, host string) error

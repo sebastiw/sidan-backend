@@ -27,7 +27,7 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 3. Seed Test Data
 	now := time.Now()
-	
+
 	// Entry 1: Popular post by Alice with 10 likes
 	entry1 := models.Entry{
 		Sig:      "Alice",
@@ -69,14 +69,14 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 4. Test Case A: No Filter (Should return all 3)
 	t.Run("no filter returns all entries", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, "")
+		res, _, err := repo.ReadEntries(10, 0, "", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 3, "Should return all 3 entries")
 	})
 
 	// 5. Test Case B: RSQL Filter "likes > 5"
 	t.Run("filter likes greater than 5", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, "likes=gt=5")
+		res, _, err := repo.ReadEntries(10, 0, "likes=gt=5", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 1, "Should only return entries with >5 likes")
 		assert.Equal(t, "Alice", res[0].Sig)
@@ -85,7 +85,7 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 6. Test Case C: RSQL Filter "likes < 2"
 	t.Run("filter likes less than 2", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, "likes=lt=2")
+		res, _, err := repo.ReadEntries(10, 0, "likes=lt=2", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 1, "Should only return entries with <2 likes")
 		assert.Equal(t, "Bob", res[0].Sig)
@@ -94,7 +94,7 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 7. Test Case D: RSQL Filter "likes == 3"
 	t.Run("filter likes equals 3", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, "likes==3")
+		res, _, err := repo.ReadEntries(10, 0, "likes==3", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 1, "Should only return entries with exactly 3 likes")
 		assert.Equal(t, "Charlie", res[0].Sig)
@@ -102,7 +102,7 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 8. Test Case E: RSQL Filter by signature
 	t.Run("filter by signature", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, `sig=="Alice"`)
+		res, _, err := repo.ReadEntries(10, 0, `sig=="Alice"`, "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 1, "Should only return Alice's entry")
 		assert.Equal(t, "Alice", res[0].Sig)
@@ -110,7 +110,7 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 9. Test Case F: Complex AND filter (likes AND sig)
 	t.Run("complex AND filter", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, `likes=gt=2;sig=="Charlie"`)
+		res, _, err := repo.ReadEntries(10, 0, `likes=gt=2;sig=="Charlie"`, "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 1, "Should return Charlie with >2 likes")
 		assert.Equal(t, "Charlie", res[0].Sig)
@@ -118,14 +118,14 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 10. Test Case G: Complex OR filter
 	t.Run("complex OR filter", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, `sig=="Alice",sig=="Bob"`)
+		res, _, err := repo.ReadEntries(10, 0, `sig=="Alice",sig=="Bob"`, "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res, 2, "Should return both Alice and Bob")
 	})
 
 	// 11. Test Case H: Message content filter
 	t.Run("filter by message content", func(t *testing.T) {
-		res, _, err := repo.ReadEntries(10, 0, `msg=="beer"`)
+		res, _, err := repo.ReadEntries(10, 0, `msg=="beer"`, "", nil)
 		assert.NoError(t, err)
 		// Note: This might return 0 results depending on exact match vs contains
 		// The RSQL library uses = which is exact match
@@ -138,26 +138,26 @@ func TestReadEntries_WithRSQL(t *testing.T) {
 
 	// 12. Test Case I: Invalid field should return error
 	t.Run("invalid field returns error", func(t *testing.T) {
-		_, _, err := repo.ReadEntries(10, 0, `email=="test@example.com"`)
+		_, _, err := repo.ReadEntries(10, 0, `email=="test@example.com"`, "", nil)
 		assert.Error(t, err, "Should return error for disallowed field")
 		assert.Contains(t, err.Error(), "not allowed")
 	})
 
 	// 13. Test Case J: Invalid syntax should return error
 	t.Run("invalid RSQL syntax returns error", func(t *testing.T) {
-		_, _, err := repo.ReadEntries(10, 0, "invalid==")
+		_, _, err := repo.ReadEntries(10, 0, "invalid==", "", nil)
 		assert.Error(t, err, "Should return error for invalid syntax")
 	})
 
 	// 14. Test Case K: Pagination
 	t.Run("pagination works with filter", func(t *testing.T) {
 		// Get first 2 entries
-		res1, _, err := repo.ReadEntries(2, 0, "")
+		res1, _, err := repo.ReadEntries(2, 0, "", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res1, 2)
 
 		// Get next entry (skip first 2)
-		res2, _, err := repo.ReadEntries(2, 2, "")
+		res2, _, err := repo.ReadEntries(2, 2, "", "", nil)
 		assert.NoError(t, err)
 		assert.Len(t, res2, 1)
 
